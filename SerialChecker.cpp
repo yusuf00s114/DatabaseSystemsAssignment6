@@ -3,6 +3,7 @@
 #include <vector>
 #include <cctype>
 #include <algorithm>
+#include <set>
 
 struct Operation {
     int time;
@@ -10,6 +11,21 @@ struct Operation {
     std::string op_target; // for example, if operation = 1 and op_target = "A", it means write(A)
     int transaction;
 };
+
+bool hasCycle(int u, const std::vector<std::set<int>>& graph, std::vector<int>& color) {
+    color[u] = 1;
+    for (int v : graph[u]) {
+        if (color[v] == 1) {
+            return true;
+        }
+
+        if (color[v] == 0 && hasCycle(v, graph, color)) {
+            return true;
+        }
+    }
+    color[u] = 2;
+    return false;
+}
 
 int main() {
     std::vector<Operation> ops;
@@ -63,5 +79,36 @@ int main() {
         { return a.time < b.time; }
     );
 
+
+	// construct graph of transactions
+
+    int n = txn + 1;
+    std::vector<std::set<int>> graph(n);
+
+    for (int i = 0; i < ops.size(); ++i) {
+        for (int j = i + 1; j < ops.size(); ++j) {
+            const Operation& a = ops[i];
+            const Operation& b = ops[j];
+
+            if (a.transaction != b.transaction 
+                && a.op_target == b.op_target 
+                && (a.operation == 1 || b.operation == 1)) {
+                graph[a.transaction].insert(b.transaction);
+            }
+        }
+    }
+
+    // 1 if conflict serialiable (theres no cycle), 0 if NOT conflict serailzable (there is a cycle)
+    int result = 1;
+    std::vector<int> color(graph.size(), 0);
+    for (int u = 0; u < (int)graph.size(); ++u) {
+        if (color[u] == 0 && hasCycle(u, graph, color)) {
+            result = 0;
+            break;
+        }
+
+    }
+
+    std::cout << result << std::endl;
 
 }
